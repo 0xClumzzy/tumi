@@ -213,13 +213,14 @@ fn risky_commands_need_confirmation_without_a_tty() {
 }
 
 #[test]
-fn imports_an_e_ultra_config() {
+fn imports_an_older_config() {
     let sb = Sandbox::new("import");
     sb.write(
-        "config/e-ultra/config",
+        "config/legacy/config",
         "lang=auto\nconfirm_delete=no\ntrash=no\nexplain=no\nsimplify=1\n",
     );
-    let out = sb.run(&["config", "--import"]);
+    let source = sb.path("config/legacy/config");
+    let out = sb.run(&["config", "--import", source.to_str().unwrap()]);
     assert_eq!(code(&out), 0, "{}", stderr(&out));
     assert!(stdout(&out).contains("imported"), "{}", stdout(&out));
 
@@ -249,7 +250,7 @@ fn hook_script_can_provide_commands() {
 }
 
 #[test]
-fn e_ultra_short_forms_still_work() {
+fn short_forms_still_work() {
     let sb = Sandbox::new("shortforms");
     for (request, expected) in [
         ("mem", "free -h"),

@@ -407,7 +407,7 @@ explain = Deploys {app}.
 risk = confirm
 ```
 
-- Unknown `key=value` lines are ignored, so old e ultra keys still parse.
+- Unknown `key=value` lines are ignored, so older settings keys still parse.
 - Repeated `include`/`rc` keys accumulate.
 - `rules.d/*.conf` files are merged after the main config (rules, aliases and
   words). This is the drop-in pack mechanism.

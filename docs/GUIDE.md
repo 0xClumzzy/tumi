@@ -139,7 +139,7 @@ tumi zip documents                 # → ~/Documents
 | `tumi rules add/remove ...` | manage your own rules |
 | `tumi alias add/remove ...` | manage your own aliases |
 | `tumi config [--path\|--edit\|--check]` | show, edit or check settings |
-| `tumi config --import [FILE]` | port an old e ultra config |
+| `tumi config --import FILE` | merge settings from an older config |
 | `tumi config --import-shell [FILES...]` | reuse your shell aliases/functions |
 | `tumi config --link [DIR]` | symlink the config into your dotfiles |
 | `tumi` | interactive mode |
@@ -608,8 +608,8 @@ rc = ~/.config/bash/aliases.sh
 
 There is also a `[words]` section for your own dictionary (see below).
 
-e ultra's settings keys are accepted too (`confirm_install`, `confirm_delete`,
-`explain`, `simplify`, `trash`…), so an old config can be moved over as-is.
+Older settings keys are accepted too (`confirm_install`, `confirm_delete`,
+`explain`, `simplify`, `trash`…), so an existing config can be merged as-is.
 
 ```sh
 tumi config --path     # where is it?

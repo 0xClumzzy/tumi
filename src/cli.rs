@@ -317,7 +317,7 @@ pub fn print_help() {
     println!("  tumi history [N] [--clear]    show or clear past requests");
     println!("  tumi again                    repeat the last command");
     println!("  tumi config [--path|--edit]   show or edit the config");
-    println!("  tumi config --import [FILE]   port an e ultra config");
+    println!("  tumi config --import FILE    merge settings from an older config");
     println!("  tumi config --import-shell [FILES...]");
     println!("                                read aliases/functions from shell files");
     println!("  tumi config --link [DIR]      symlink the config into your dotfiles");

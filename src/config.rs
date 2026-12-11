@@ -1,7 +1,8 @@
 //! User configuration: `~/.config/tumi/config`.
 //!
-//! tumi accepts its own keys and the keys used by e ultra, so an old
-//! `~/.config/e-ultra/config` can be ported with `tumi config --import`.
+//! The parser is deliberately forgiving: unknown keys are ignored and older
+//! settings files (`confirm_install`, `simplify`, ...) are still understood,
+//! so `tumi config --import FILE` can merge an existing config in.
 //!
 //! ```text
 //! # global settings
@@ -114,14 +115,6 @@ impl Default for Config {
 impl Config {
     pub fn path() -> PathBuf {
         sysinfo::config_dir().join("config")
-    }
-
-    /// Where e ultra keeps its settings.
-    pub fn e_ultra_path() -> PathBuf {
-        sysinfo::config_dir()
-            .parent()
-            .map(|base| base.join("e-ultra/config"))
-            .unwrap_or_else(|| PathBuf::from("e-ultra/config"))
     }
 
     pub fn load() -> Config {
@@ -283,12 +276,13 @@ impl Config {
     }
 }
 
-/// Merge an e ultra settings file into the current tumi config. tumi's own
-/// aliases, rules, color and hook survive the import.
-pub fn import_e_ultra(text: &str, current: &Config) -> Config {
+/// Merge an older settings file into the current tumi config. tumi's own
+/// aliases, rules, words, color and hook survive the import.
+pub fn merge_imported(text: &str, current: &Config) -> Config {
     let mut imported = parse(text);
     imported.aliases = current.aliases.clone();
     imported.rules = current.rules.clone();
+    imported.words = current.words.clone();
     if imported.color.is_none() {
         imported.color = current.color;
     }
@@ -410,8 +404,8 @@ pub fn parse(text: &str) -> Config {
     }
     flush_rule(&mut current_rule, &mut config);
 
-    // e ultra has one confirmation switch per action; tumi has one global
-    // switch, so it stays on unless every e ultra switch was turned off.
+    // Older configs have one confirmation switch per action; tumi has one
+    // global switch, so it stays on unless every one of them was turned off.
     config.confirm = explicit_confirm.unwrap_or(confirm_keys_seen == 0 || confirm_keys_yes > 0);
     config
 }
@@ -583,8 +577,8 @@ run = rm -rf build
 risk = dangerous
 "#;
 
-    const E_ULTRA: &str = r#"
-# e ultra settings
+    const LEGACY: &str = r#"
+# an older settings file
 lang=auto
 confirm_install=no
 confirm_delete=no
@@ -637,10 +631,10 @@ trash=no
     }
 
     #[test]
-    fn parses_e_ultra_settings() {
-        let c = parse(E_ULTRA);
+    fn parses_legacy_settings() {
+        let c = parse(LEGACY);
         assert_eq!(c.lang, None, "auto means follow the system");
-        assert!(!c.confirm, "every e ultra confirm switch was off");
+        assert!(!c.confirm, "every legacy confirm switch was off");
         assert!(!c.explain);
         assert_eq!(c.simplify, 1);
         assert!(!c.trash);
@@ -716,7 +710,7 @@ trash=no
     #[test]
     fn import_keeps_tumi_aliases_and_rules() {
         let current = parse(SAMPLE);
-        let imported = import_e_ultra(E_ULTRA, &current);
+        let imported = merge_imported(LEGACY, &current);
         assert_eq!(imported.aliases, current.aliases);
         assert_eq!(imported.rules, current.rules);
         assert!(!imported.confirm);

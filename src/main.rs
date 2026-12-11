@@ -321,7 +321,7 @@ fn config_command(action: cli::ConfigAction) -> i32 {
         ConfigAction::Edit => edit_config(),
         ConfigAction::Show => show_config(),
         ConfigAction::Check => check_config(),
-        ConfigAction::Import { from } => import_e_ultra_config(from),
+        ConfigAction::Import { from } => import_config(from),
         ConfigAction::ImportShell { files } => import_shell_config(files),
         ConfigAction::Link { target } => link_config(target),
     }
@@ -371,23 +371,24 @@ fn show_config() -> i32 {
     0
 }
 
-fn import_e_ultra_config(from: Option<String>) -> i32 {
+fn import_config(from: Option<String>) -> i32 {
     let path = config::Config::path();
-    let source = from
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(config::Config::e_ultra_path);
+    let Some(source) = from.map(std::path::PathBuf::from) else {
+        eprintln!("tumi: pass the config file to import");
+        eprintln!("       tumi config --import /path/to/config");
+        return 1;
+    };
     let text = match std::fs::read_to_string(&source) {
         Ok(text) => text,
-        Err(_) => {
-            eprintln!("tumi: no e-ultra config found at {}", source.display());
-            eprintln!("       pass one explicitly: tumi config --import /path/to/config");
+        Err(err) => {
+            eprintln!("tumi: could not read {}: {err}", source.display());
             return 1;
         }
     };
     let current = config::Config::load();
-    let mut merged = config::import_e_ultra(&text, &current);
+    let mut merged = config::merge_imported(&text, &current);
 
-    // Bring the e ultra hook script along when it exists.
+    // Bring a hook script along when it sits next to the imported config.
     if let Some(parent) = source.parent() {
         let hooks = parent.join("hooks.sh");
         if hooks.exists() {

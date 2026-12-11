@@ -95,7 +95,7 @@ run = ./deploy.sh
 risk = confirm
 ```
 
-- `tumi config --import` brings over an old e ultra config
+- `tumi config --import FILE` merges settings from an older config
 - `tumi config --import-shell` reads your shell aliases/functions
 - `tumi config --link` keeps the config inside your dotfiles
 - `tumi config --check` finds broken rules, missing files, duplicates
