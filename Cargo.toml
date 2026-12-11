@@ -1,0 +1,20 @@
+[package]
+name = "tumi"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Your terminal, in plain English (and slang). A flexible natural-language command helper."
+license = "MIT"
+keywords = ["cli", "shell", "natural-language", "terminal", "linux"]
+categories = ["command-line-utilities"]
+
+[[bin]]
+name = "tumi"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
