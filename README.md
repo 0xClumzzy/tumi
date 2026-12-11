@@ -4,7 +4,8 @@ Your terminal, in plain English....and a lil bit of slang.
 
 Say what you want. tumi shows the command, explains it in one line, and asks before
 anything risky. No AI, no network, just yo shell. Same words in, same command out.
-
+<img width="1109" height="200" alt="image" src="https://github.com/user-attachments/assets/b564d386-2a57-4fab-9dfb-155709bc70fc" />
+EG:
 ```sh
 $ tumi whats eating my ram
   → ps aux --sort=-%mem | awk 'NR==1 || (NR>1 && NR<=11)'
