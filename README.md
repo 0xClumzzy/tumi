@@ -1,6 +1,6 @@
 # tumi
 
-Your terminal, in plain English (and slang).
+Your terminal, in plain English....and a lil bit of slang.
 
 Say what you want. tumi shows the command, explains it in one line, and asks before
 anything risky. No AI, no network, no surprises. Same words in, same command out.
