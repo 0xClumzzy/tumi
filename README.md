@@ -113,9 +113,6 @@ The guard refuses `/`, your home, system dirs, raw disk writes and fork bombs.
 cargo test
 cargo build --release
 ```
-
-Zero crates. Rust 1.74+. Linux.
-
 Adding your own rules? [docs/RULES.md](docs/RULES.md) has the pattern syntax.
 
 ## More
@@ -123,3 +120,4 @@ Adding your own rules? [docs/RULES.md](docs/RULES.md) has the pattern syntax.
 Guides: [usage](docs/GUIDE.md) · [adding rules](docs/RULES.md) · [development](docs/DEV.md)
 
 [ROADMAP.md](ROADMAP.md) - what's next · [LICENSE](LICENSE) - MIT
+*Yours Faithfully*- ***0xClumzZy***
