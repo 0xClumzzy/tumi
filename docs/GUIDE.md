@@ -1,6 +1,6 @@
 # tumi: the guide
 
-**Your terminal, in plain English (and slang).**
+**Your terminal, in plain English.....and a lil bit of slang.**
 
 tumi takes what you'd say out loud, works out the shell command for it, shows you
 the command with a one-line explanation, and asks before anything risky.
