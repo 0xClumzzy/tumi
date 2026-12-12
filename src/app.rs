@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::chat::{self, FollowUp};
 use crate::cli::Options;
 use crate::config::Config;
 use crate::engine::{self, Env};
@@ -10,7 +11,7 @@ use crate::history::{format_time, History};
 use crate::i18n::{detect, t, Lang, Msg};
 use crate::safety::{self, Guard, Risk};
 use crate::shellcfg::{self, ShellConfig};
-use crate::ui::{Style, Ui};
+use crate::ui::{Style, Tone, Ui};
 
 struct Plan {
     rule: String,
@@ -32,6 +33,8 @@ pub struct App {
     pub history: History,
     /// Aliases and functions read from the user's shell files.
     pub shellcfg: ShellConfig,
+    /// True while the interactive REPL is running.
+    pub interactive: bool,
 }
 
 impl App {
@@ -65,6 +68,7 @@ impl App {
             json: opts.json,
             history: History::load(),
             shellcfg,
+            interactive: false,
         }
     }
 
@@ -78,6 +82,16 @@ impl App {
         if detected != Lang::En {
             self.lang = detected;
             self.env.lang = detected;
+        }
+
+        if let Some(follow) = chat::follow_up(request) {
+            return self.run_follow_up(follow);
+        }
+        if !self.json {
+            if let Some(reply) = chat::reply(request) {
+                self.ui.say(reply);
+                return 0;
+            }
         }
 
         if let Some(command) = explain_request(request) {
@@ -284,13 +298,22 @@ impl App {
             }
         }
 
-        let outcome = exec::run(&plan.command, &self.config.rc, &self.env.home);
+        if !self.json && !self.ui.is_quiet() {
+            // Let the command's own output breathe, away from the preview.
+            println!();
+        }
+        let started = std::time::Instant::now();
+        let outcome = exec::run(&plan.command, &self.config.rc, &self.env.home, &self.ui);
+        let took = human_duration(started.elapsed());
         let status = if outcome.code == 0 { "ok" } else { "fail" };
         self.history
             .record(status, request, &plan.command, &outcome.stderr);
-        if outcome.code != 0 && !self.json {
-            self.ui
-                .dim("that failed - `tumi fix` can suggest a next step");
+        if !self.json {
+            if outcome.code != 0 {
+                self.ui.failed(outcome.code, &took);
+            } else if self.interactive && !self.ui.is_quiet() {
+                self.ui.done(&took);
+            }
         }
         outcome.code
     }
@@ -314,7 +337,7 @@ impl App {
         };
         self.ui.info(&format!(
             "last failure: {}",
-            self.ui.paint(Style::Bold, &last.command)
+            self.ui.highlight(&last.command)
         ));
         self.ui.warn(&fix.why);
         let plan = Plan {
@@ -378,17 +401,21 @@ impl App {
             return 2;
         }
         let explained = engine::explain::explain(command);
+        println!("  {}", self.ui.highlight(command));
         println!(
-            "  {}",
-            self.ui.paint(
-                Style::Bold,
-                &format!("{} - {}", explained.program, explained.summary)
-            )
+            "    {} {}",
+            self.ui.paint(Style::Bold, &explained.program),
+            self.ui.paint(Style::Dim, &format!("- {}", explained.summary))
         );
         for (part, meaning) in explained.details {
+            let tone = if part.starts_with('-') {
+                Tone::Flag
+            } else {
+                Tone::Subcommand
+            };
             println!(
                 "    {:<18} {}",
-                self.ui.paint(Style::Cyan, &part),
+                self.ui.tone(tone, &part),
                 self.ui.paint(Style::Dim, &meaning)
             );
         }
@@ -429,7 +456,7 @@ impl App {
                 self.ui.paint(Style::Dim, &format_time(entry.timestamp)),
                 entry.request
             );
-            println!("       {}", self.ui.paint(Style::Bold, &entry.command));
+            println!("       {}", self.ui.highlight(&entry.command));
         }
         0
     }
@@ -447,6 +474,60 @@ impl App {
             confidence: 1.0,
         };
         self.execute_plan(plan, &last.request)
+    }
+
+    /// Chat follow-ups: "again", "do that in downloads", "what did you do".
+    fn run_follow_up(&mut self, follow: FollowUp) -> i32 {
+        match follow {
+            FollowUp::Again => self.run_again(),
+            FollowUp::ShowLast => self.show_last(),
+            FollowUp::InDir(dir) => self.run_last_in_dir(&dir),
+        }
+    }
+
+    fn show_last(&mut self) -> i32 {
+        let Some(last) = self.history.last().cloned() else {
+            self.ui.dim("nothing yet - ask me something first");
+            return 0;
+        };
+        self.ui.info(&format!(
+            "last was: {}",
+            self.ui.highlight(&last.command)
+        ));
+        self.ui.dim(&format!("for: {}", last.request));
+        0
+    }
+
+    /// Re-run the last command inside another folder.
+    fn run_last_in_dir(&mut self, dir: &str) -> i32 {
+        let Some(last) = self.history.last().cloned() else {
+            self.ui.dim("nothing to repeat yet - ask me something first");
+            return 0;
+        };
+        let path = crate::util::expand_tilde(dir, &self.env.home);
+        if !Path::new(&path).is_dir() {
+            self.ui.warn(&format!("no folder at {path}"));
+            return 1;
+        }
+        let plan = Plan {
+            rule: "same, elsewhere".into(),
+            command: format!("cd {} && {}", crate::util::shq(&path), last.command),
+            explanation: format!("Re-runs “{}” in {}.", last.request, path),
+            risk: Risk::Confirm,
+            confidence: 1.0,
+        };
+        self.execute_plan(plan, &format!("{} in {dir}", last.request))
+    }
+}
+
+fn human_duration(took: std::time::Duration) -> String {
+    let secs = took.as_secs_f64();
+    if secs < 1.0 {
+        format!("{}ms", took.as_millis())
+    } else if secs < 60.0 {
+        format!("{secs:.1}s")
+    } else {
+        format!("{}m {:02}s", took.as_secs() / 60, took.as_secs() % 60)
     }
 }
 

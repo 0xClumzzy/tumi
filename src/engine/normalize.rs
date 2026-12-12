@@ -53,11 +53,15 @@ const CONTRACTIONS: &[(&str, &[&str])] = &[
 /// Single-word slang and shorthand.
 const SLANG: &[(&str, &str)] = &[
     ("lappy", "computer"),
+    ("laptop", "computer"),
     ("rig", "computer"),
     ("box", "computer"),
     ("machine", "computer"),
     ("pc", "computer"),
     ("brain", "memory"),
+    ("laggy", "slow"),
+    ("lagging", "slow"),
+    ("freezing", "slow"),
     ("chonk", "big"),
     ("thicc", "big"),
     ("beefy", "big"),
@@ -81,6 +85,11 @@ const SLANG: &[(&str, &str)] = &[
     ("dl", "downloads"),
     ("dls", "downloads"),
     ("dir", "folder"),
+    ("directory", "folder"),
+    ("directories", "folder"),
+    ("repository", "repo"),
+    ("wi-fi", "wifi"),
+    ("wireless", "wifi"),
     ("u", "you"),
     ("ur", "your"),
     ("r", "are"),
@@ -115,6 +124,8 @@ const PHRASES: &[(&[&str], &[&str])] = &[
     (&["free", "up"], &["clean"]),
     (&["check", "out"], &["show"]),
     (&["look", "at"], &["show"]),
+    (&["look", "up"], &["lookup"]),
+    (&["zip", "up"], &["zip"]),
     (&["peek", "at"], &["show"]),
     (&["pull", "up"], &["show"]),
     (&["set", "up"], &["install"]),
@@ -400,5 +411,16 @@ mod tests {
         let toks = normalize("delete Big Notes.txt", Lang::En, &[]);
         assert_eq!(toks[1].raw, "Big");
         assert_eq!(toks[1].text, "big");
+    }
+
+    #[test]
+    fn more_natural_words_map() {
+        assert_eq!(texts("my laptop is slow"), ["computer", "is", "slow"]);
+        assert_eq!(texts("create a directory"), ["create", "folder"]);
+        assert_eq!(texts("zip up the project"), ["zip", "project"]);
+        assert_eq!(
+            texts("look up example.com"),
+            ["lookup", "example.com"]
+        );
     }
 }

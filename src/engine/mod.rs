@@ -11,6 +11,7 @@ pub mod rules;
 pub mod slots;
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use crate::i18n::Lang;
 use crate::safety::Risk;
@@ -192,18 +193,39 @@ fn parse_pattern(pattern: &str) -> Vec<PatElem> {
     elems
 }
 
+/// The built-in catalog, parsed once per process. The patterns never change,
+/// so the allocation-heavy parsing is done on first use and reused after.
+fn parsed_catalog() -> &'static [Vec<&'static [PatElem]>] {
+    static PARSED: OnceLock<Vec<Vec<&'static [PatElem]>>> = OnceLock::new();
+    PARSED.get_or_init(|| {
+        rules::RULES
+            .iter()
+            .map(|rule| {
+                rule.patterns
+                    .iter()
+                    .map(|pattern| {
+                        let elems: &'static [PatElem] =
+                            Box::leak(parse_pattern(pattern).into_boxed_slice());
+                        elems
+                    })
+                    .collect()
+            })
+            .collect()
+    })
+}
+
 fn lit_matches(token: &str, lit: &str) -> bool {
     if token == lit {
         return true;
     }
-    if lit.len() >= 3
-        && token.len() >= 3
-        && (token == format!("{lit}s") || lit == format!("{token}s"))
-    {
-        return true;
+    if lit.len() >= 3 && token.len() >= 3 {
+        // Plural tolerance, without building "lit + s" strings.
+        if token.strip_suffix('s') == Some(lit) || lit.strip_suffix('s') == Some(token) {
+            return true;
+        }
     }
-    if lit.len() >= 5 && token.len() >= 5 {
-        return crate::util::edit_distance(token, lit) <= 1;
+    if lit.len() >= 5 && token.len() >= 5 && lit.len().abs_diff(token.len()) <= 1 {
+        return crate::util::within_one_edit(token, lit);
     }
     false
 }
@@ -244,12 +266,10 @@ fn match_at(
         } => {
             let remaining = toks.len() - ti;
             let is_last = ei + 1 == elems.len();
-            let tries: Vec<usize> = if is_last {
-                (1..=remaining).rev().collect()
-            } else {
-                (1..=remaining).collect()
-            };
-            for k in tries {
+            // The last slot prefers the longest span; earlier slots prefer the
+            // shortest. Walk the range in that order without building a Vec.
+            let mut k = if is_last { remaining } else { 1 };
+            while k >= 1 && k <= remaining {
                 let span = &toks[ti..ti + k];
                 if let Some(value) = slot.extract(span, slot_ctx) {
                     let capture_name = unique_name(caps, name);
@@ -264,6 +284,11 @@ fn match_at(
                     }
                     stats.slots -= 1;
                     caps.pop();
+                }
+                if is_last {
+                    k -= 1;
+                } else {
+                    k += 1;
                 }
             }
             if *optional {
@@ -300,9 +325,8 @@ pub fn resolve(request: &str, env: &Env) -> Option<Match> {
 
     let mut best: Option<(i32, usize, Match)> = None;
 
-    for rule in rules::RULES {
-        for pattern in rule.patterns {
-            let elems = parse_pattern(pattern);
+    for (rule, patterns) in rules::RULES.iter().zip(parsed_catalog()) {
+        for elems in patterns {
             // A pattern may sit anywhere in the sentence ("git push code"
             // contains "push code"), so try every starting token.
             for start in 0..tokens.len() {
@@ -312,7 +336,7 @@ pub fn resolve(request: &str, env: &Env) -> Option<Match> {
                     slots: 0,
                 };
                 let Some(end) =
-                    match_at(&elems, &tokens, 0, start, &slot_ctx, &mut caps, &mut stats)
+                    match_at(elems, &tokens, 0, start, &slot_ctx, &mut caps, &mut stats)
                 else {
                     continue;
                 };
@@ -326,6 +350,17 @@ pub fn resolve(request: &str, env: &Env) -> Option<Match> {
                 if score < 4 {
                     continue;
                 }
+                let better = match &best {
+                    Some((best_score, best_lits, _)) => {
+                        score > *best_score || (score == *best_score && stats.literals > *best_lits)
+                    }
+                    None => true,
+                };
+                // Building can do real work (formatting, PATH lookups), so
+                // only build when this match could actually win.
+                if !better {
+                    continue;
+                }
                 let captures = Captures { entries: caps };
                 let Some(built) = (rule.build)(&ctx, &captures) else {
                     continue;
@@ -337,15 +372,7 @@ pub fn resolve(request: &str, env: &Env) -> Option<Match> {
                     risk: built.risk.unwrap_or(rule.risk),
                     confidence: consumed as f32 / tokens.len() as f32,
                 };
-                let better = match &best {
-                    Some((best_score, best_lits, _)) => {
-                        score > *best_score || (score == *best_score && stats.literals > *best_lits)
-                    }
-                    None => true,
-                };
-                if better {
-                    best = Some((score, stats.literals, m));
-                }
+                best = Some((score, stats.literals, m));
             }
         }
     }
@@ -398,9 +425,8 @@ pub fn suggest(request: &str, env: &Env, limit: usize) -> Vec<String> {
     let tokens = normalize::normalize(request, env.lang, &env.words);
     let wanted: Vec<&str> = tokens.iter().map(|t| t.text.as_str()).collect();
     let mut scored: Vec<(usize, String)> = Vec::new();
-    for rule in rules::RULES {
-        for pattern in rule.patterns {
-            let elems = parse_pattern(pattern);
+    for patterns in parsed_catalog() {
+        for elems in patterns {
             let words: Vec<&str> = elems
                 .iter()
                 .filter_map(|e| match e {
@@ -434,6 +460,19 @@ pub fn catalog() -> Vec<(&'static str, &'static str, Risk)> {
         .iter()
         .map(|r| (r.name, r.patterns.first().copied().unwrap_or(""), r.risk))
         .collect()
+}
+
+/// Look one rule up by name: exact match first, then a loose contains match,
+/// so `tumi rules install` finds `install` and `install_flatpak`.
+pub fn find_rule(name: &str) -> Option<&'static RuleDef> {
+    let wanted = name.trim().to_lowercase();
+    if wanted.is_empty() {
+        return None;
+    }
+    rules::RULES
+        .iter()
+        .find(|rule| rule.name == wanted)
+        .or_else(|| rules::RULES.iter().find(|rule| rule.name.contains(&wanted)))
 }
 
 #[cfg(test)]

@@ -14,6 +14,9 @@ pub enum ConfigAction {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RulesAction {
     List,
+    Show {
+        name: String,
+    },
     Add {
         match_phrase: String,
         run: String,
@@ -51,6 +54,7 @@ pub enum Mode {
     Env,
     Fix,
     Again,
+    Completions { shell: String },
     Help,
     Version,
 }
@@ -137,6 +141,12 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
                         }
                         "env" | "doctor" => {
                             opts.mode = Mode::Env;
+                            return Ok(opts);
+                        }
+                        "completions" | "completion" => {
+                            opts.mode = Mode::Completions {
+                                shell: args.get(i + 1).cloned().unwrap_or_default(),
+                            };
                             return Ok(opts);
                         }
                         "fix" => {
@@ -260,6 +270,12 @@ fn parse_rules(args: &[String]) -> Result<RulesAction, String> {
                 .cloned()
                 .ok_or("rules remove needs the match phrase")?,
         }),
+        Some("show") => Ok(RulesAction::Show {
+            name: args.get(1).cloned().ok_or("rules show needs a rule name")?,
+        }),
+        Some(other) if !other.starts_with('-') => Ok(RulesAction::Show {
+            name: other.to_string(),
+        }),
         Some(other) => Err(format!("unexpected rules argument: {other}")),
     }
 }
@@ -323,6 +339,7 @@ pub fn print_help() {
     println!("  tumi config --link [DIR]      symlink the config into your dotfiles");
     println!("  tumi config --check           look for config mistakes");
     println!("  tumi rules                    list everything tumi understands");
+    println!("  tumi rules <name>             details for one rule");
     println!("  tumi rules add \"match {{x}}\" \"cmd {{x}}\" [--explain TEXT] [--risk LEVEL]");
     println!("                                add your own rule");
     println!("  tumi rules remove \"match {{x}}\"");
@@ -334,6 +351,7 @@ pub fn print_help() {
     println!("  tumi words remove WORD");
     println!("  tumi env                      what tumi sees about this machine");
     println!("  tumi fix                      suggest a fix for the last failure");
+    println!("  tumi completions <shell>      bash, zsh or fish completion script");
     println!("  tumi                          interactive mode");
     println!();
     println!("OPTIONS:");
@@ -428,6 +446,34 @@ mod tests {
         let o = parse(&args("again -n")).unwrap();
         assert_eq!(o.mode, Mode::Again);
         assert!(o.dry_run);
+    }
+
+    #[test]
+    fn rules_show_and_completions_parse() {
+        assert_eq!(
+            parse(&args("rules install")).unwrap().mode,
+            Mode::Rules(RulesAction::Show {
+                name: "install".into()
+            })
+        );
+        assert_eq!(
+            parse(&args("rules show install")).unwrap().mode,
+            Mode::Rules(RulesAction::Show {
+                name: "install".into()
+            })
+        );
+        assert_eq!(
+            parse(&args("completions zsh")).unwrap().mode,
+            Mode::Completions {
+                shell: "zsh".into()
+            }
+        );
+        assert_eq!(
+            parse(&args("completions")).unwrap().mode,
+            Mode::Completions {
+                shell: String::new()
+            }
+        );
     }
 
     #[test]

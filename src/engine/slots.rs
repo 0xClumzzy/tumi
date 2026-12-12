@@ -118,6 +118,13 @@ impl Slot {
         if span.is_empty() {
             return None;
         }
+        // Number works on the tokens directly; the others need the joined text.
+        if *self == Slot::Number {
+            return span
+                .iter()
+                .find_map(|t| parse_number(&t.text).or_else(|| parse_number(&t.raw)))
+                .map(SlotValue::Number);
+        }
         let raw = span
             .iter()
             .map(|t| t.raw.as_str())
@@ -130,10 +137,7 @@ impl Slot {
             Slot::Query => clean_query(&raw).map(SlotValue::Text),
             Slot::Ext => parse_exts(&raw).map(SlotValue::Ext),
             Slot::Size => parse_size(&raw).map(SlotValue::Size),
-            Slot::Number => span
-                .iter()
-                .find_map(|t| parse_number(&t.text).or_else(|| parse_number(&t.raw)))
-                .map(SlotValue::Number),
+            Slot::Number => unreachable!("handled above"),
             Slot::Duration => parse_duration(&raw).map(SlotValue::Duration),
             Slot::Host => parse_host(&raw).map(SlotValue::Text),
             Slot::Url => parse_url(&raw).map(SlotValue::Url),

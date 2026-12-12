@@ -6,6 +6,7 @@ use crate::app::App;
 use crate::i18n::{t, Lang, Msg};
 
 pub fn start(app: &mut App) -> i32 {
+    app.interactive = true;
     app.ui.banner(app.lang);
     let stdin = io::stdin();
     loop {
@@ -74,5 +75,14 @@ fn print_help(app: &App) {
         (":q", "quit"),
     ] {
         println!("  {:<10} {}", cmd, what);
+    }
+    println!();
+    app.ui.info("chat follow-ups:");
+    for example in [
+        "again",
+        "do that in downloads",
+        "what did you do",
+    ] {
+        app.ui.dim(&format!("  {example}"));
     }
 }

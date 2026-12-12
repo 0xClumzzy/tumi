@@ -45,6 +45,7 @@ pub static RULES: &[RuleDef] = &[
             "setup {apps}",
             "grab {apps}",
             "get {apps}",
+            "fetch {apps}",
             "add {apps}",
         ]
     ),
@@ -59,6 +60,9 @@ pub static RULES: &[RuleDef] = &[
             "trash {strictpath:path}",
             "rm {strictpath:path}",
             "shred {strictpath:path}",
+            "delete file {strictpath:path}",
+            "remove file {strictpath:path}",
+            "trash file {strictpath:path}",
         ]
     ),
     rule!(
@@ -85,6 +89,10 @@ pub static RULES: &[RuleDef] = &[
             "update system",
             "patch everything",
             "patch system",
+            "update packages",
+            "upgrade packages",
+            "refresh packages",
+            "update all software",
         ]
     ),
     rule!(
@@ -102,6 +110,9 @@ pub static RULES: &[RuleDef] = &[
             "search package {query}",
             "find a package called {query}",
             "is there a package called {query}",
+            "search packages for {query}",
+            "do i have a package called {query}",
+            "is {query} in the repos",
         ]
     ),
     rule!(
@@ -112,6 +123,7 @@ pub static RULES: &[RuleDef] = &[
             "info about {apps}",
             "package info {apps}",
             "what is {apps} package",
+            "tell me about {apps}",
         ]
     ),
     rule!(
@@ -123,6 +135,9 @@ pub static RULES: &[RuleDef] = &[
             "installed packages",
             "what packages are installed",
             "show installed packages",
+            "what is installed",
+            "list packages",
+            "show packages",
         ]
     ),
     rule!(
@@ -135,6 +150,8 @@ pub static RULES: &[RuleDef] = &[
             "remove old packages",
             "autoremove",
             "clean up packages",
+            "clean old packages",
+            "remove leftover packages",
         ]
     ),
     // ── processes ──────────────────────────────────────────────────────────
@@ -153,6 +170,12 @@ pub static RULES: &[RuleDef] = &[
             "biggest memory users",
             "why is computer slow",
             "what is slowing down computer",
+            "computer is slow",
+            "why is everything slow",
+            "everything is slow",
+            "what is using all memory",
+            "memory is full",
+            "out of memory",
         ]
     ),
     rule!(
@@ -167,6 +190,11 @@ pub static RULES: &[RuleDef] = &[
             "show cpu hogs",
             "biggest cpu users",
             "why is cpu hot",
+            "what is using all cpu",
+            "computer is hot",
+            "fan is loud",
+            "why is fan loud",
+            "cpu is at 100",
         ]
     ),
     rule!(
@@ -196,6 +224,12 @@ pub static RULES: &[RuleDef] = &[
             "who is using port {port}",
             "using port {port}",
             "check port {port}",
+            "what is listening on port {port}",
+            "what is using port {port}",
+            "who is on port {port}",
+            "is port {port} open",
+            "is anything on port {port}",
+            "what is running on port {port}",
         ]
     ),
     rule!(
@@ -209,6 +243,10 @@ pub static RULES: &[RuleDef] = &[
             "end {apps}",
             "stop {apps}",
             "kill process {apps}",
+            "kill {apps} process",
+            "terminate {apps}",
+            "force kill {apps}",
+            "force close {apps}",
         ]
     ),
     rule!(
@@ -216,6 +254,16 @@ pub static RULES: &[RuleDef] = &[
         Risk::Confirm,
         build_restart_app,
         ["restart {apps}", "relaunch {apps}",]
+    ),
+    rule!(
+        "app_running",
+        Risk::Safe,
+        build_app_running,
+        [
+            "is {apps} running",
+            "is {apps} open",
+            "check if {apps} is running",
+        ]
     ),
     // ── disk ───────────────────────────────────────────────────────────────
     rule!(
@@ -234,6 +282,10 @@ pub static RULES: &[RuleDef] = &[
             "df",
             "disk",
             "storage",
+            "how full is disk",
+            "how much disk space",
+            "do i have space",
+            "check disk space",
         ]
     ),
     rule!(
@@ -247,13 +299,22 @@ pub static RULES: &[RuleDef] = &[
             "disk hogs",
             "where is space going",
             "what is taking up space",
+            "what is using much space",
+            "where did space go",
+            "what is using all disk",
         ]
     ),
     rule!(
         "dir_size",
         Risk::Safe,
         build_dir_size,
-        ["how big is {path}", "size of {path}", "folder size {path}",]
+        [
+            "how big is {path}",
+            "size of {path}",
+            "folder size {path}",
+            "how much space does {path} take",
+            "what is the size of {path}",
+        ]
     ),
     rule!(
         "big_files",
@@ -273,6 +334,11 @@ pub static RULES: &[RuleDef] = &[
             "show biggest files",
             "show big files in {path}",
             "show biggest files in {path}",
+            "what files are big",
+            "find biggest files",
+            "find biggest files in {path}",
+            "what are the biggest files",
+            "what are the largest files",
         ]
     ),
     rule!(
@@ -286,13 +352,27 @@ pub static RULES: &[RuleDef] = &[
             "clean cache",
             "clean junk",
             "clean space",
+            "clean disk",
+            "clean disk space",
+            "clear temp",
+            "clear junk",
+            "remove junk",
+            "clean cache files",
         ]
     ),
     rule!(
         "empty_trash",
         Risk::Confirm,
         build_empty_trash,
-        ["empty trash", "empty bin", "empty the trash", "clear trash",]
+        [
+            "empty trash",
+            "empty bin",
+            "empty the trash",
+            "clear trash",
+            "clear the trash",
+            "take out the trash",
+            "empty trash can",
+        ]
     ),
     // ── finding files ─────────────────────────────────────────────────────
     rule!(
@@ -326,6 +406,10 @@ pub static RULES: &[RuleDef] = &[
             "locate {ext}",
             "search {ext} files",
             "search for {ext} files",
+            "do i have any {ext} files",
+            "any {ext} files",
+            "what {ext} files do i have",
+            "find all {ext} files",
         ]
     ),
     rule!(
@@ -340,6 +424,8 @@ pub static RULES: &[RuleDef] = &[
             "old files in {path}",
             "find old files",
             "find old files in {path}",
+            "what files are old",
+            "show old files",
         ]
     ),
     rule!(
@@ -379,6 +465,10 @@ pub static RULES: &[RuleDef] = &[
             "where are {query}",
             "locate {query}",
             "find {query}",
+            "where did i put {query}",
+            "do i have a file called {query}",
+            "search for file {query}",
+            "find the file {query}",
         ]
     ),
     rule!(
@@ -390,6 +480,8 @@ pub static RULES: &[RuleDef] = &[
             "list {strictpath:path}",
             "show {strictpath:path}",
             "ls {strictpath:path}",
+            "what is inside {strictpath:path}",
+            "inside of {strictpath:path}",
         ]
     ),
     rule!(
@@ -413,6 +505,9 @@ pub static RULES: &[RuleDef] = &[
             "files changed today",
             "what changed today",
             "files from yesterday",
+            "what changed recently",
+            "show recent files",
+            "latest files",
         ]
     ),
     rule!(
@@ -423,6 +518,8 @@ pub static RULES: &[RuleDef] = &[
             "how many files in {path}",
             "count files in {path}",
             "count files",
+            "how many files are in {path}",
+            "number of files in {path}",
         ]
     ),
     rule!(
@@ -434,6 +531,8 @@ pub static RULES: &[RuleDef] = &[
             "file info {path}",
             "what is {strictpath:path}",
             "stat {path}",
+            "what kind of file is {path}",
+            "file type {path}",
         ]
     ),
     rule!(
@@ -444,6 +543,8 @@ pub static RULES: &[RuleDef] = &[
             "permissions of {path}",
             "what permissions does {path} have",
             "who owns {path}",
+            "what are the permissions of {path}",
+            "who can access {path}",
         ]
     ),
     // ── project aware ─────────────────────────────────────────────────────
@@ -470,6 +571,8 @@ pub static RULES: &[RuleDef] = &[
             "build the project",
             "compile",
             "compile project",
+            "build it",
+            "compile it",
         ]
     ),
     rule!(
@@ -485,6 +588,9 @@ pub static RULES: &[RuleDef] = &[
             "start dev server",
             "run the server",
             "start the server",
+            "run it",
+            "start it",
+            "dev",
         ]
     ),
     rule!(
@@ -496,6 +602,9 @@ pub static RULES: &[RuleDef] = &[
             "install deps",
             "fetch dependencies",
             "update dependencies",
+            "get dependencies",
+            "download dependencies",
+            "install project dependencies",
         ]
     ),
     rule!(
@@ -586,6 +695,7 @@ pub static RULES: &[RuleDef] = &[
             "print {path}",
             "show contents of {path}",
             "show me contents of {path}",
+            "contents of {path}",
         ]
     ),
     rule!(
@@ -626,6 +736,9 @@ pub static RULES: &[RuleDef] = &[
             "find {query} in {path}",
             "grep {query} in {path}",
             "look for {query} in {path}",
+            "search {path} for {query}",
+            "where is {query} in {path}",
+            "grep {query} {path}",
         ]
     ),
     rule!(
@@ -637,6 +750,8 @@ pub static RULES: &[RuleDef] = &[
             "count lines in {path}",
             "line count {path}",
             "wc {path}",
+            "how many lines does {path} have",
+            "lines in {path}",
         ]
     ),
     rule!(
@@ -672,6 +787,8 @@ pub static RULES: &[RuleDef] = &[
             "compress {path}",
             "archive {path}",
             "tar {path}",
+            "make zip of {path}",
+            "compress folder {path}",
         ]
     ),
     rule!(
@@ -709,13 +826,24 @@ pub static RULES: &[RuleDef] = &[
         "move_path",
         Risk::Confirm,
         build_move_path,
-        ["move {path:src} to {path:dst}", "mv {path:src} {path:dst}",]
+        [
+            "move {path:src} to {path:dst}",
+            "mv {path:src} {path:dst}",
+            "move {path:src} into {path:dst}",
+            "put {path:src} in {path:dst}",
+        ]
     ),
     rule!(
         "copy_path",
         Risk::Confirm,
         build_copy_path,
-        ["copy {path:src} to {path:dst}", "cp {path:src} {path:dst}",]
+        [
+            "copy {path:src} to {path:dst}",
+            "cp {path:src} {path:dst}",
+            "copy {path:src} into {path:dst}",
+            "duplicate {path:src} to {path:dst}",
+            "backup {path:src} to {path:dst}",
+        ]
     ),
     rule!(
         "rename_path",
@@ -724,6 +852,7 @@ pub static RULES: &[RuleDef] = &[
         [
             "rename {path:src} to {text:name}",
             "rename {path:src} {text:name}",
+            "rename {path:src} as {text:name}",
         ]
     ),
     rule!(
@@ -735,6 +864,9 @@ pub static RULES: &[RuleDef] = &[
             "create folder called {text:name}",
             "make directory {text:name}",
             "mkdir {path}",
+            "create folder named {text:name}",
+            "new folder {text:name}",
+            "make folder {text:name}",
         ]
     ),
     // ── network ────────────────────────────────────────────────────────────
@@ -753,6 +885,10 @@ pub static RULES: &[RuleDef] = &[
             "internet",
             "connection",
             "ping",
+            "am i connected",
+            "no internet",
+            "is internet down",
+            "internet not working",
         ]
     ),
     rule!(
@@ -767,6 +903,8 @@ pub static RULES: &[RuleDef] = &[
             "network",
             "net",
             "network info",
+            "what is my local ip",
+            "show local ip",
         ]
     ),
     rule!(
@@ -780,6 +918,10 @@ pub static RULES: &[RuleDef] = &[
             "what is public ip",
             "ip address",
             "ip",
+            "show my ip",
+            "show ip",
+            "my ip",
+            "what is my ip address",
         ]
     ),
     rule!(
@@ -804,6 +946,9 @@ pub static RULES: &[RuleDef] = &[
             "what network am i on",
             "is wifi on",
             "wifi",
+            "what wifi am i on",
+            "which wifi am i on",
+            "am i connected to wifi",
         ]
     ),
     rule!(
@@ -856,13 +1001,23 @@ pub static RULES: &[RuleDef] = &[
             "dns {host}",
             "what is the ip of {host}",
             "resolve {host}",
+            "nslookup {host}",
+            "what is the address of {host}",
         ]
     ),
     rule!(
         "speed_test",
         Risk::Safe,
         build_speed_test,
-        ["test my speed", "speed test", "is my internet fast",]
+        [
+            "test my speed",
+            "speed test",
+            "is my internet fast",
+            "how fast is my internet",
+            "internet speed",
+            "test internet speed",
+            "why is internet slow",
+        ]
     ),
     // ── power & session ───────────────────────────────────────────────────
     rule!(
@@ -965,6 +1120,12 @@ pub static RULES: &[RuleDef] = &[
             "sysinfo",
             "info",
             "hardware",
+            "what os am i on",
+            "what distro am i on",
+            "which distro",
+            "distro",
+            "what am i running",
+            "system",
         ]
     ),
     rule!(
@@ -977,6 +1138,10 @@ pub static RULES: &[RuleDef] = &[
             "processor info",
             "cpu",
             "processor",
+            "how many cores",
+            "how many cpus",
+            "what is my cpu",
+            "cpu cores",
         ]
     ),
     rule!(
@@ -995,25 +1160,49 @@ pub static RULES: &[RuleDef] = &[
             "how hot is it",
             "temp",
             "thermal",
+            "how hot is my cpu",
+            "cpu temp",
+            "is it overheating",
+            "overheating",
         ]
     ),
     rule!(
         "uptime",
         Risk::Safe,
         build_uptime,
-        ["uptime", "how long has this been on",]
+        [
+            "uptime",
+            "how long has this been on",
+            "how long has this been running",
+            "how long up",
+        ]
     ),
     rule!(
         "datetime",
         Risk::Safe,
         build_datetime,
-        ["what time is it", "time", "date", "what is the date",]
+        [
+            "what time is it",
+            "time",
+            "date",
+            "what is the date",
+            "what day is it",
+            "todays date",
+            "current time",
+        ]
     ),
     rule!(
         "whoami",
         Risk::Safe,
         build_whoami,
-        ["who am i", "whoami", "what is my username",]
+        [
+            "who am i",
+            "whoami",
+            "what is my username",
+            "what user am i",
+            "am i root",
+            "what is my user",
+        ]
     ),
     rule!(
         "memory_total",
@@ -1027,25 +1216,45 @@ pub static RULES: &[RuleDef] = &[
             "mem",
             "memory",
             "ram",
+            "how much memory do i have",
+            "total ram",
         ]
     ),
     rule!(
         "kernel_version",
         Risk::Safe,
         build_kernel_version,
-        ["kernel version", "what kernel",]
+        [
+            "kernel version",
+            "what kernel",
+            "what version of linux am i on",
+            "uname",
+            "linux version",
+        ]
     ),
     rule!(
         "hostname",
         Risk::Safe,
         build_hostname,
-        ["hostname", "what is my hostname",]
+        [
+            "hostname",
+            "what is my hostname",
+            "what is my computer called",
+            "machine name",
+        ]
     ),
     rule!(
         "mounted_drives",
         Risk::Safe,
         build_mounted_drives,
-        ["mounted drives", "list drives", "list disks",]
+        [
+            "mounted drives",
+            "list drives",
+            "list disks",
+            "what drives do i have",
+            "show disks",
+            "my drives",
+        ]
     ),
     rule!(
         "who_logged_in",
@@ -1063,7 +1272,19 @@ pub static RULES: &[RuleDef] = &[
         "env_path",
         Risk::Safe,
         build_env_path,
-        ["show path", "what is path", "echo path",]
+        ["show path", "what is path", "echo path", "what is my path",]
+    ),
+    rule!(
+        "shell_info",
+        Risk::Safe,
+        build_shell_info,
+        [
+            "what shell am i using",
+            "what is my shell",
+            "which shell",
+            "my shell",
+            "shell",
+        ]
     ),
     // ── services ──────────────────────────────────────────────────────────
     rule!(
@@ -1136,7 +1357,15 @@ pub static RULES: &[RuleDef] = &[
         "system_logs",
         Risk::Safe,
         build_system_logs,
-        ["logs", "journal", "syslog", "system logs",]
+        [
+            "logs",
+            "journal",
+            "syslog",
+            "system logs",
+            "show logs",
+            "recent logs",
+            "error logs",
+        ]
     ),
     rule!(
         "journal",
@@ -1195,13 +1424,25 @@ pub static RULES: &[RuleDef] = &[
             "status of repo",
             "git changes",
             "what changed in git",
+            "what is the git status",
+            "uncommitted changes",
+            "any changes",
         ]
     ),
     rule!(
         "git_pull",
         Risk::Safe,
         build_git_pull,
-        ["git pull", "pull code", "pull changes", "update repo",]
+        [
+            "git pull",
+            "pull code",
+            "pull changes",
+            "update repo",
+            "pull the latest changes",
+            "pull latest",
+            "get the latest",
+            "sync repo",
+        ]
     ),
     rule!(
         "git_push_code",
@@ -1213,7 +1454,13 @@ pub static RULES: &[RuleDef] = &[
         "git_push",
         Risk::Confirm,
         build_git_push,
-        ["git push", "push changes", "push",]
+        [
+            "git push",
+            "push changes",
+            "push",
+            "push to remote",
+            "upload changes",
+        ]
     ),
     rule!(
         "git_commit",
@@ -1224,6 +1471,9 @@ pub static RULES: &[RuleDef] = &[
             "save changes",
             "git commit",
             "commit {query}",
+            "commit",
+            "make a commit",
+            "commit with message {query}",
         ]
     ),
     rule!(
@@ -1242,7 +1492,14 @@ pub static RULES: &[RuleDef] = &[
         "git_branches",
         Risk::Safe,
         build_git_branches,
-        ["git branches", "list branches", "branch list",]
+        [
+            "git branches",
+            "list branches",
+            "branch list",
+            "what branches do i have",
+            "show branches",
+            "branches",
+        ]
     ),
     rule!(
         "git_stash",
@@ -1279,7 +1536,13 @@ pub static RULES: &[RuleDef] = &[
         "docker_containers",
         Risk::Safe,
         build_docker_containers,
-        ["docker containers", "list containers", "show containers",]
+        [
+            "docker containers",
+            "list containers",
+            "show containers",
+            "what containers are running",
+            "running containers",
+        ]
     ),
     rule!(
         "docker_images",
@@ -1541,6 +1804,19 @@ fn build_restart_app(_ctx: &MatchCtx, caps: &Captures) -> Option<Built> {
         })
         .collect();
     done(cmds.join("; "), format!("Restarts {}.", join_and(&apps)))
+}
+
+fn build_app_running(_ctx: &MatchCtx, caps: &Captures) -> Option<Built> {
+    let apps = apps(caps, "apps")?;
+    let pattern = apps.join("|");
+    done(
+        format!(
+            "pgrep -a -f -- {} || echo {}",
+            shq(&pattern),
+            shq("not running")
+        ),
+        format!("Checks whether {} is running.", join_and(&apps)),
+    )
 }
 
 // ── disk ───────────────────────────────────────────────────────────────────
@@ -2521,6 +2797,13 @@ fn build_env_path(_ctx: &MatchCtx, _caps: &Captures) -> Option<Built> {
     )
 }
 
+fn build_shell_info(_ctx: &MatchCtx, _caps: &Captures) -> Option<Built> {
+    done(
+        "echo \"$SHELL\"; \"$SHELL\" --version 2>/dev/null | head -1",
+        "Shows your login shell and its version.",
+    )
+}
+
 // ── services ──────────────────────────────────────────────────────────────
 
 fn build_svc_status(_ctx: &MatchCtx, caps: &Captures) -> Option<Built> {
@@ -2855,5 +3138,39 @@ mod tests {
         let c = cmd("restart the ssh service");
         assert!(c.contains("systemctl restart"), "{c}");
         assert!(c.contains("sshd"), "{c}");
+    }
+
+    #[test]
+    fn natural_phrasings_still_match() {
+        for (request, expected) in [
+            ("my laptop is slow", "ps aux"),
+            ("why is everything lagging", "ps aux"),
+            ("what is eating all my memory", "ps aux"),
+            ("is port 8080 open", ":8080"),
+            ("what is listening on port 8080", ":8080"),
+            ("how full is my disk", "df -h"),
+            ("what is taking up so much space", "du -h"),
+            ("what files are big", "find"),
+            ("find the biggest files in downloads", "/home/sam/Downloads"),
+            ("do i have any pdf files", "*.pdf"),
+            ("where did i put notes.txt", "notes.txt"),
+            ("search log.txt for error", "grep"),
+            ("how many lines does log.txt have", "wc -l"),
+            ("copy notes.txt into documents", "cp"),
+            ("create a directory named stuff", "mkdir"),
+            ("show my ip", "curl"),
+            ("what wifi am i on", "wifi"),
+            ("what is my shell", "$SHELL"),
+            ("rename notes.txt as todo.txt", "mv"),
+            ("delete the file notes.txt", "notes.txt"),
+            ("commit this", "git commit"),
+            ("pull the latest changes", "git pull"),
+            ("what branches do i have", "git branch"),
+            ("is firefox running", "pgrep"),
+        ] {
+            let c = cmd(request);
+            assert!(!c.is_empty(), "no match for: {request}");
+            assert!(c.contains(expected), "{request}: expected {expected} in {c}");
+        }
     }
 }

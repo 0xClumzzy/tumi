@@ -74,10 +74,10 @@ adding a model when you want one.
 
 ## Nice to have
 
-- [ ] shell completions (bash, zsh, fish)
+- [x] shell completions (bash, zsh, fish)
 - [ ] `tumi learn`: "no, i meant X" saves a rule for next time
 - [ ] plugin protocol: `tumi-*` executables on `PATH`
-- [ ] `tumi rules <name>` shows slots and examples for one rule
+- [x] `tumi rules <name>` shows slots and examples for one rule
 - [ ] clipboard, notification and media helpers
 - [ ] stable `--json` schema
 - [ ] benchmark corpus for match accuracy

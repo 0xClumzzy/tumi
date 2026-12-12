@@ -72,6 +72,46 @@ fn code(out: &Output) -> i32 {
 }
 
 #[test]
+fn completions_print_a_script() {
+    let sb = Sandbox::new("completions");
+
+    let out = sb.run(&["completions", "bash"]);
+    assert_eq!(code(&out), 0);
+    assert!(stdout(&out).contains("complete -F _tumi tumi"));
+
+    let out = sb.run(&["completions", "zsh"]);
+    assert_eq!(code(&out), 0);
+    assert!(stdout(&out).contains("#compdef tumi"));
+
+    let out = sb.run(&["completions", "fish"]);
+    assert_eq!(code(&out), 0);
+    assert!(stdout(&out).contains("complete -c tumi"));
+
+    let out = sb.run(&["completions", "powershell"]);
+    assert_eq!(code(&out), 2);
+    assert!(stderr(&out).contains("bash, zsh or fish"));
+}
+
+#[test]
+fn rules_show_details() {
+    let sb = Sandbox::new("rules-show");
+
+    let out = sb.run(&["rules", "install"]);
+    assert_eq!(code(&out), 0);
+    let text = stdout(&out);
+    assert!(text.contains("install"), "{text}");
+    assert!(text.contains("{apps}"), "{text}");
+    assert!(text.contains("slots"), "{text}");
+
+    let out = sb.run(&["rules", "show", "install"]);
+    assert_eq!(code(&out), 0);
+
+    let out = sb.run(&["rules", "no-such-rule"]);
+    assert_eq!(code(&out), 1);
+    assert!(stderr(&out).contains("no rule named"), "{}", stderr(&out));
+}
+
+#[test]
 fn version_and_help() {
     let sb = Sandbox::new("version");
     let out = sb.run(&["--version"]);
@@ -468,6 +508,48 @@ fn fix_suggests_after_a_failure() {
     let out = sb.run(&["-n", "fix"]);
     assert_eq!(code(&out), 0, "{}", stderr(&out));
     assert!(stdout(&out).contains("ls -la"), "{}", stdout(&out));
+}
+
+#[test]
+fn chat_small_talk_replies() {
+    let sb = Sandbox::new("chat");
+    let out = sb.run(&["hi"]);
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    assert!(stdout(&out).contains("tumi"), "{}", stdout(&out));
+
+    let out = sb.run(&["are", "you", "an", "ai"]);
+    assert_eq!(code(&out), 0);
+    assert!(stdout(&out).contains("tumi"), "{}", stdout(&out));
+
+    // Real requests still go to the rule engine, not the chat table.
+    let out = sb.run(&["-n", "thanks", "now", "install", "vlc"]);
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    assert!(stdout(&out).contains("vlc"), "{}", stdout(&out));
+}
+
+#[test]
+fn follow_ups_reuse_the_last_command() {
+    let sb = Sandbox::new("followup");
+    std::fs::create_dir_all(sb.path("downloads")).unwrap();
+
+    let out = sb.run(&["-n", "battery"]);
+    assert_eq!(code(&out), 0);
+
+    let out = sb.run(&["-n", "in", "downloads"]);
+    assert_eq!(code(&out), 0, "{}", stderr(&out));
+    assert!(
+        stdout(&out).contains("cd downloads &&"),
+        "{}",
+        stdout(&out)
+    );
+
+    let out = sb.run(&["what", "did", "you", "do"]);
+    assert_eq!(code(&out), 0);
+    assert!(stdout(&out).contains("last was"), "{}", stdout(&out));
+
+    let out = sb.run(&["-n", "in", "no-such-folder"]);
+    assert_eq!(code(&out), 1);
+    assert!(stderr(&out).contains("no folder"), "{}", stderr(&out));
 }
 
 #[test]

@@ -15,7 +15,9 @@ pub fn shq(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
 
-/// Levenshtein edit distance, capped for speed. Used for typo tolerance.
+/// Levenshtein edit distance. Only used as the test oracle for
+/// `within_one_edit`; matching uses the cheaper one-edit check.
+#[cfg(test)]
 pub fn edit_distance(a: &str, b: &str) -> usize {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
@@ -36,6 +38,39 @@ pub fn edit_distance(a: &str, b: &str) -> usize {
         std::mem::swap(&mut prev, &mut cur);
     }
     prev[b.len()]
+}
+
+/// True when the edit distance between `a` and `b` is at most one. Much
+/// cheaper than computing the full distance: only one scan is needed.
+pub fn within_one_edit(a: &str, b: &str) -> bool {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    match a.len().cmp(&b.len()) {
+        std::cmp::Ordering::Equal => a.iter().zip(&b).filter(|(x, y)| x != y).count() <= 1,
+        std::cmp::Ordering::Less => one_insertion(&b, &a),
+        std::cmp::Ordering::Greater => one_insertion(&a, &b),
+    }
+}
+
+/// `longer` is `shorter` with at most one extra character inserted.
+fn one_insertion(longer: &[char], shorter: &[char]) -> bool {
+    if longer.len() != shorter.len() + 1 {
+        return false;
+    }
+    let (mut i, mut j) = (0, 0);
+    let mut skipped = false;
+    while i < longer.len() && j < shorter.len() {
+        if longer[i] == shorter[j] {
+            i += 1;
+            j += 1;
+        } else if skipped {
+            return false;
+        } else {
+            skipped = true;
+            i += 1;
+        }
+    }
+    true
 }
 
 /// "a, b and c"
@@ -162,6 +197,19 @@ mod tests {
         assert_eq!(edit_distance("install", "instal"), 1);
         assert_eq!(edit_distance("firefox", "firefx"), 1);
         assert_eq!(edit_distance("", "abc"), 3);
+    }
+
+    #[test]
+    fn within_one_matches_the_full_distance() {
+        for a in ["install", "firefox", "files", "", "abc"] {
+            for b in ["instal", "firefx", "file", "", "abd", "install"] {
+                assert_eq!(
+                    within_one_edit(a, b),
+                    edit_distance(a, b) <= 1,
+                    "{a} vs {b}"
+                );
+            }
+        }
     }
 
     #[test]

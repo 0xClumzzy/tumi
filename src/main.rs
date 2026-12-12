@@ -1,7 +1,9 @@
 //! tumi - your terminal, in plain English.
 
 mod app;
+mod chat;
 mod cli;
+mod completions;
 mod config;
 mod engine;
 mod exec;
@@ -85,6 +87,7 @@ fn run(opts: cli::Options) -> i32 {
             let mut app = app::App::new(&opts);
             app.run_again()
         }
+        cli::Mode::Completions { shell } => completions_command(&shell),
         cli::Mode::Request(words) => {
             let mut app = app::App::new(&opts);
             if words.is_empty() {
@@ -101,11 +104,54 @@ fn run(opts: cli::Options) -> i32 {
     }
 }
 
+fn completions_command(shell: &str) -> i32 {
+    if shell.is_empty() {
+        eprintln!("tumi: which shell? try `tumi completions bash`, `zsh` or `fish`");
+        return 2;
+    }
+    match completions::script(shell) {
+        Some(script) => {
+            print!("{script}");
+            0
+        }
+        None => {
+            eprintln!("tumi: no completion script for “{shell}” (try bash, zsh or fish)");
+            2
+        }
+    }
+}
+
 fn print_rules() {
     println!("  everything tumi understands:\n");
     for (name, pattern, risk) in engine::catalog() {
         println!("  {:<20} {:<44} {}", name, pattern, risk.label());
     }
+}
+
+fn print_rule_detail(name: &str) -> i32 {
+    let Some(rule) = engine::find_rule(name) else {
+        eprintln!("tumi: no rule named “{name}”");
+        eprintln!("       `tumi rules` lists them all");
+        return 1;
+    };
+    println!("  {}", rule.name);
+    println!("    {:<10} {}", "risk", rule.risk.label());
+    println!("    {:<10} matches:", "");
+    for pattern in rule.patterns {
+        println!("      {pattern}");
+    }
+    let mut slots: Vec<String> = Vec::new();
+    for pattern in rule.patterns {
+        for slot in util::placeholders(pattern) {
+            if !slots.contains(&slot) {
+                slots.push(slot);
+            }
+        }
+    }
+    if !slots.is_empty() {
+        println!("    {:<10} {}", "slots", slots.join(", "));
+    }
+    0
 }
 
 fn print_custom_rules() {
@@ -133,6 +179,7 @@ fn rules_command(action: cli::RulesAction) -> i32 {
             print_custom_rules();
             0
         }
+        RulesAction::Show { name } => print_rule_detail(&name),
         RulesAction::Add {
             match_phrase,
             run,

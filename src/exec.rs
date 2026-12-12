@@ -9,6 +9,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use crate::sysinfo;
+use crate::ui::Ui;
 use crate::util::{expand_tilde, shq};
 
 pub struct Outcome {
@@ -18,7 +19,7 @@ pub struct Outcome {
 
 /// Run `command` in the user's shell, after sourcing the configured rc files
 /// so shell functions and aliases are available.
-pub fn run(command: &str, rc_files: &[String], home: &Path) -> Outcome {
+pub fn run(command: &str, rc_files: &[String], home: &Path, ui: &Ui) -> Outcome {
     let shell = sysinfo::shell();
     let script = build_script(command, rc_files, home, &shell);
     let child = Command::new(&shell)
@@ -31,7 +32,7 @@ pub fn run(command: &str, rc_files: &[String], home: &Path) -> Outcome {
     let mut child = match child {
         Ok(child) => child,
         Err(err) => {
-            eprintln!("tumi: could not start {shell}: {err}");
+            ui.err_line(&format!("could not start {shell}: {err}"));
             return Outcome {
                 code: 1,
                 stderr: err.to_string(),
@@ -40,6 +41,9 @@ pub fn run(command: &str, rc_files: &[String], home: &Path) -> Outcome {
     };
 
     let mut stderr = String::new();
+    let mut pending = String::new();
+    let mut mid_line = false;
+    let mut last_blank = false;
     if let Some(mut pipe) = child.stderr.take() {
         let mut buf = [0u8; 4096];
         loop {
@@ -47,12 +51,44 @@ pub fn run(command: &str, rc_files: &[String], home: &Path) -> Outcome {
                 Ok(0) => break,
                 Ok(n) => {
                     let chunk = String::from_utf8_lossy(&buf[..n]).to_string();
-                    eprint!("{chunk}");
                     stderr.push_str(&chunk);
+                    pending.push_str(&chunk);
+                    // Show whole lines as they arrive; a partial line is
+                    // shown right away too (prompts must not be held back).
+                    while let Some(pos) = pending.find('\n') {
+                        let line: String = pending.drain(..=pos).collect();
+                        let line = line.trim_end_matches(['\n', '\r']);
+                        if mid_line {
+                            ui.err_more(line);
+                            ui.err_end();
+                            mid_line = false;
+                            last_blank = line.is_empty();
+                        } else if line.trim().is_empty() {
+                            if !last_blank {
+                                ui.err_line("");
+                            }
+                            last_blank = true;
+                        } else {
+                            ui.err_line(line);
+                            last_blank = false;
+                        }
+                    }
+                    if !pending.is_empty() {
+                        if mid_line {
+                            ui.err_more(&pending);
+                        } else {
+                            ui.err_begin(&pending);
+                            mid_line = true;
+                        }
+                        pending.clear();
+                    }
                 }
                 Err(_) => break,
             }
         }
+    }
+    if mid_line {
+        ui.err_end();
     }
 
     let code = child
@@ -108,10 +144,21 @@ mod tests {
         assert_eq!(script, "echo hi");
     }
 
+    fn ui() -> Ui {
+        Ui::new(true, false)
+    }
+
     #[test]
     fn captures_stderr_and_exit_code() {
-        let outcome = run("echo oops >&2; exit 3", &[], &home());
+        let outcome = run("echo oops >&2; exit 3", &[], &home(), &ui());
         assert_eq!(outcome.code, 3);
         assert!(outcome.stderr.contains("oops"), "{}", outcome.stderr);
+    }
+
+    #[test]
+    fn captures_stderr_without_a_newline() {
+        let outcome = run("printf 'partial' >&2; exit 2", &[], &home(), &ui());
+        assert_eq!(outcome.code, 2);
+        assert!(outcome.stderr.contains("partial"), "{}", outcome.stderr);
     }
 }

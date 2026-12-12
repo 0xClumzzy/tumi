@@ -26,6 +26,14 @@ Or from a checkout:
 cargo install --path .
 ```
 
+Tab completion:
+
+```sh
+tumi completions bash > /etc/bash_completion.d/tumi   # bash
+tumi completions zsh  > ~/.zfunc/_tumi                # zsh
+tumi completions fish > ~/.config/fish/completions/tumi.fish  # fish
+```
+
 ## Try it
 
 ```sh
@@ -66,8 +74,10 @@ tumi env                    # what tumi sees about this machine
 tumi history [N]            # past requests (--clear to wipe)
 tumi again                  # repeat the last one
 tumi rules                  # everything it understands
+tumi rules <name>           # details for one rule
 tumi rules add "deploy {app}" "./deploy.sh {app}"   # your own rule
 tumi alias add gs "git status"                       # your own alias
+tumi completions <shell>    # bash/zsh/fish completion script
 tumi config [--path|--edit]  # settings
 tumi                        # interactive mode
 ```
